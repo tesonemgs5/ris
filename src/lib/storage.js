@@ -1,5 +1,7 @@
-// src/lib/storage.js
-// Sostituisce supabase.js — salvataggio locale con localStorage
+// src/lib/storage.js — localStorage cifrato con AES-256
+
+import { getAesKey } from './auth'
+import { encryptData, decryptData } from './crypto'
 
 function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2)
@@ -7,47 +9,59 @@ function genId() {
 
 const KEY = 'ris_rapporti'
 
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch { return [] }
+async function load() {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return []
+    const key = getAesKey()
+    if (!key) return []
+    return await decryptData(raw, key)
+  } catch { return [] }
 }
-function save(data) {
-  localStorage.setItem(KEY, JSON.stringify(data))
+
+async function save(data) {
+  const key = getAesKey()
+  if (!key) throw new Error('Nessuna chiave AES — utente non autenticato')
+  const encrypted = await encryptData(data, key)
+  localStorage.setItem(KEY, encrypted)
 }
 
 export async function getRapporti() {
-  const data = load().sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+  const data = (await load()).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
   return { data, error: null }
 }
 
 export async function getRapporto(id) {
-  const data = load().find(r => r.id === id) || null
+  const data = (await load()).find(r => r.id === id) || null
   return { data, error: null }
 }
 
 export async function createRapporto(fields) {
-  const list = load()
+  const list = await load()
   const record = { ...fields, id: genId(), created_at: new Date().toISOString() }
   list.unshift(record)
-  save(list)
+  await save(list)
   return { data: record, error: null }
 }
 
 export async function updateRapporto(id, fields) {
-  const list = load()
+  const list = await load()
   const idx = list.findIndex(r => r.id === id)
   if (idx === -1) return { data: null, error: 'not found' }
-  list[idx] = { ...list[idx], ...fields, id, created_at: list[idx].created_at }
-  save(list)
+  list[idx] = { ...list[idx], ...fields, created_at: list[idx].created_at }
+  await save(list)
   return { data: list[idx], error: null }
 }
 
 export async function deleteRapporto(id) {
-  save(load().filter(r => r.id !== id))
+  const list = await load()
+  await save(list.filter(r => r.id !== id))
   return { error: null }
 }
 
-export function exportBackup() {
-  const blob = new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' })
+export async function exportBackup() {
+  const list = await load()
+  const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -60,9 +74,9 @@ export async function importBackup(file) {
   const text = await file.text()
   const imported = JSON.parse(text)
   if (!Array.isArray(imported)) throw new Error('File non valido')
-  const existing = load()
+  const existing = await load()
   const merged = [...imported]
   existing.forEach(r => { if (!merged.find(m => m.id === r.id)) merged.push(r) })
-  save(merged)
+  await save(merged)
   return merged.length
 }
