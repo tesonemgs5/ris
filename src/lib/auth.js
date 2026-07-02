@@ -55,6 +55,26 @@ export async function login(email, password) {
   return data.user
 }
 
+export async function signup(email, password) {
+  const { data, error } = await supabase.auth.signUp({ email, password })
+  if (error) throw error
+
+  // Se la conferma email è disattivata, Supabase restituisce già una sessione attiva
+  if (!data.session) return { user: data.user, needsConfirmation: true }
+
+  const userId = data.user.id
+  const tempKey = await deriveKey(password, userId)
+
+  const masterKeyRaw = crypto.getRandomValues(new Uint8Array(32))
+  _aesKey = await crypto.subtle.importKey(
+    'raw', masterKeyRaw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  )
+  const encrypted = await encryptData(Array.from(masterKeyRaw), tempKey)
+  await supabase.from('agent_keys').insert({ user_id: userId, encrypted_key: encrypted })
+
+  return { user: data.user, needsConfirmation: false }
+}
+
 export async function logout() {
   _aesKey = null
   await supabase.auth.signOut()
