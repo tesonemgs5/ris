@@ -10,6 +10,7 @@ export default function Login({ onLogin }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit() {
     if (!email || !password) { setError('Inserisci email e password'); return }
@@ -63,11 +64,19 @@ export default function Login({ onLogin }) {
 
         <div style={{ marginBottom: 20 }}>
           <label style={{ fontSize: 12, fontWeight: 600, color: '#64748B', display: 'block', marginBottom: 6 }}>PASSWORD</label>
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-            placeholder="********"
-            style={{ width: '100%', border: '1.5px solid #CBD5E1', borderRadius: 8,
-              padding: '12px 14px', fontSize: 14, boxSizing: 'border-box', outline: 'none' }} />
+          <div style={{ position: 'relative' }}>
+            <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+              placeholder="********"
+              style={{ width: '100%', border: '1.5px solid #CBD5E1', borderRadius: 8,
+                padding: '12px 44px 12px 14px', fontSize: 14, boxSizing: 'border-box', outline: 'none' }} />
+            <button type="button" onClick={() => setShowPassword(s => !s)}
+              style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                background: 'none', border: 'none', cursor: 'pointer', fontSize: 12,
+                fontWeight: 600, color: '#64748B', padding: 4 }}>
+              {showPassword ? 'NASCONDI' : 'MOSTRA'}
+            </button>
+          </div>
         </div>
 
         {error && <div style={{ background: '#FEF2F2', color: C.error, borderRadius: 8,
