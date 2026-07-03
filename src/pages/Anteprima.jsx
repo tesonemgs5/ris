@@ -377,8 +377,10 @@ export default function Anteprima() {
         @media print {
           html, body { margin: 0; padding: 0; background: white; }
           .no-print { display: none !important; }
-          @page { size: A4 portrait; margin: 0; }
-          .print-wrap-outer { padding: 0 !important; }
+          @page { size: A4 portrait; margin: 0mm; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .print-wrap-outer { padding: 0 !important; margin: 0 !important; width: 210mm !important; }
+body { width: 210mm !important; margin: 0 !important; }
           #print-wrap > div { page-break-after: always; break-after: page; }
         }
       `}</style>
