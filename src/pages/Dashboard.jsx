@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import SezioneStatistiche from '../statistiche'
 import { getRapporti, createRapporto, exportBackup, importBackup, deleteRapporto } from '../lib/storage'
 
+const TEMA_STAT = { bg: '#F1F5F9', bg2: '#fff', border: '#E2E8F0', text: '#1E293B', text2: '#64748B', accent: '#2563EB', green: '#16A34A' }
 const C = { bg: '#F1F5F9', header: '#1E3A5F', accent: '#2563EB', muted: '#64748B', border: '#E2E8F0', success: '#16A34A', danger: '#DC2626' }
 
 export default function Dashboard() {
@@ -96,6 +98,7 @@ export default function Dashboard() {
             <button onClick={(e) => handleDelete(e, r.id)} style={{ background: 'none', border: 'none', color: C.danger, fontSize: 16, cursor: 'pointer', padding: 4, flexShrink: 0 }}>🗑</button>
           </div>
         ))}
+        <div style={{ marginTop: 16 }}><SezioneStatistiche progetto="ris" theme={TEMA_STAT} /></div>
       </div>
     </div>
   )
